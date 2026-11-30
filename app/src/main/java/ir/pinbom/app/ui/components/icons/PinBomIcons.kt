@@ -172,6 +172,14 @@ object PinBomIcons {
     val Play: ImageVector by lazy {
         solid("PinBom.Play", false, "M8.4 5.2L19 12 8.4 18.8Z")
     }
+    /** Push pin — a pin that was forwarded into a chat (replaces the 📌 emoji). */
+    val PushPin: ImageVector by lazy {
+        line(
+            "PinBom.PushPin", false,
+            "M9.2 4.2h5.6l-.9 5.2 2.9 2.9v1.6H7.2v-1.6l2.9-2.9-.9-5.2Z",
+            "M12 13.9v6",
+        )
+    }
     /** Circular arrow — retry a failed fetch. */
     val Refresh: ImageVector by lazy {
         line("PinBom.Refresh", false, "M19.6 12a7.6 7.6 0 1 1-2.3-5.4", "M19.6 4.4v4.2h-4.2")
