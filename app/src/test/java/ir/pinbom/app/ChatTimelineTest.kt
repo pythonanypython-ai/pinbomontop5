@@ -87,7 +87,11 @@ class ChatTimelineTest {
     fun `the clock is the local hh mm and legacy values still read`() {
         assertEquals("13:34", chatClockOf("2026-11-30T10:04:00Z", tehran))
         assertEquals("09:05", chatClockOf("09:05", tehran))
-        assertEquals("09:05", chatClockOf("2026-11-30 09:05", tehran))
+        /* No offset means UTC (what the server writes): 09:05Z is 12:35 in Tehran. */
+        assertEquals("12:35", chatClockOf("2026-11-30 09:05", tehran))
+        /* Go's RFC3339Nano and Instant.toString() carry more than three fraction digits. */
+        assertEquals("13:34", chatClockOf("2026-11-30T10:04:00.123456789Z", tehran))
+        assertEquals("13:34", chatClockOf("2026-11-30T13:34:00.123456+03:30", tehran))
         assertEquals("", chatClockOf("", tehran))
     }
 
