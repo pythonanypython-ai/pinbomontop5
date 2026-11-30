@@ -23,6 +23,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -74,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -141,6 +143,7 @@ import ir.pinbom.app.ui.theme.PinBomShape
 import ir.pinbom.app.ui.theme.PinBomText
 import ir.pinbom.app.ui.theme.PinBomTheme
 import ir.pinbom.app.ui.theme.faDigits
+import ir.pinbom.app.ui.theme.parseTimestamp
 import ir.pinbom.app.ui.theme.pinbomClick
 import ir.pinbom.app.ui.theme.reduceMotion
 import java.io.File
@@ -288,7 +291,7 @@ fun ChatInboxScreen(
                         .padding(horizontal = Dimens.md, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("📌", fontSize = 16.sp)
+                    Icon(PinBomIcons.PushPin, contentDescription = null, tint = PinBomTheme.colors.primary, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(Dimens.sm))
                     Text(
                         text = stringResource(R.string.chat_forward_picker_subtitle),
@@ -762,7 +765,7 @@ fun ChatConversationScreen(
             Column(Modifier.fillMaxWidth().background(colors.background)) {
                 Box(Modifier.fillMaxWidth()) {
                     Row(
-                        Modifier.fillMaxWidth().height(56.dp).padding(horizontal = Dimens.xs),
+                        Modifier.fillMaxWidth().height(52.dp).padding(horizontal = Dimens.xs),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         IconCircleButton(
@@ -919,7 +922,7 @@ fun ChatConversationScreen(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = Dimens.sm, vertical = Dimens.sm),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.xs),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     if (loadingOlder) {
                         item(key = "older-loading") {
@@ -1221,19 +1224,29 @@ private fun MessageBubble(
     val maxSwipeOffset = with(density) { 96.dp.toPx() }
     var swipeOffset by remember(message.id) { mutableFloatStateOf(0f) }
 
-    val bubbleColor = if (mine) colors.primary else colors.surface
-    val textColor = if (mine) MaterialTheme.colorScheme.onPrimary else colors.textPrimary
-    val secondaryText = if (mine) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.76f) else colors.textSecondary
-    val quoteBackground = if (mine) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f) else colors.surfaceGrey
-    val chipBackground = if (mine) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f) else colors.surfaceGrey
+    /* Quiet bubbles: the sender's own messages get a soft wash of the accent over
+     * the grey surface instead of a saturated block, the other side is plain grey.
+     * Text stays the normal primary colour in both, so nothing glares. */
+    val bubbleColor = if (mine) {
+        lerp(colors.surfaceGrey, colors.primary, if (colors.isDark) 0.26f else 0.13f)
+    } else {
+        colors.surfaceGrey
+    }
+    val textColor = colors.textPrimary
+    val secondaryText = colors.textSecondary
+    val quoteBackground = if (mine) colors.primary.copy(alpha = 0.10f) else colors.surface
+    val chipBackground = colors.surface
     val shape = RoundedCornerShape(
-        topStart = 16.dp,
-        topEnd = 16.dp,
-        bottomStart = if (mine) 16.dp else 4.dp,
-        bottomEnd = if (mine) 4.dp else 16.dp,
+        topStart = 14.dp,
+        topEnd = 14.dp,
+        bottomStart = if (mine) 14.dp else 4.dp,
+        bottomEnd = if (mine) 4.dp else 14.dp,
     )
 
-    Box(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
+    /* The bubble never gets wider than ~84% of the row, so long text wraps
+     * inside the frame on narrow phones instead of running off the screen. */
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
+        val bubbleMax = (maxWidth * 0.84f).coerceAtMost(340.dp)
         if (abs(swipeOffset) > 10f) {
             Icon(
                 imageVector = PinBomIcons.Reply,
@@ -1247,7 +1260,7 @@ private fun MessageBubble(
         }
         Column(
             Modifier
-                .widthIn(min = 56.dp, max = 360.dp)
+                .widthIn(min = 48.dp, max = bubbleMax)
                 .graphicsLayer { translationX = swipeOffset }
                 /* Long press opens the actions; a horizontal drag quotes the
                  * message. The drag detector consumes its moves, so a swipe
@@ -1268,35 +1281,45 @@ private fun MessageBubble(
                 }
                 .clip(shape)
                 .background(bubbleColor)
-                .then(if (mine) Modifier else Modifier.border(1.dp, colors.divider, shape))
-                .padding(horizontal = 11.dp, vertical = 7.dp),
+                .padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
             message.forwarded_pin?.let { pin ->
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(colors.surface)
                         .pinbomClick(pressedScale = 0.98f, role = Role.Button, onClick = { onPinClick(pin.id) })
-                        .padding(Dimens.xs),
+                        .padding(6.dp),
                 ) {
-                    Text(
-                        text = "📌 ${stringResource(R.string.chat_pin_forwarded)}",
-                        style = PinBomText.micro,
-                        color = colors.primary,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = PinBomIcons.PushPin,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = stringResource(R.string.chat_pin_forwarded),
+                            style = PinBomText.micro,
+                            color = colors.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                     if (pin.image_url.isNotBlank()) {
-                        Spacer(Modifier.height(Dimens.xs))
+                        Spacer(Modifier.height(4.dp))
                         PinImage(
                             url = imageUrl(baseUrl, pin.image_url),
                             seed = pin.id,
                             contentDescription = pin.title,
-                            modifier = Modifier.fillMaxWidth().height(150.dp),
-                            shape = RoundedCornerShape(9.dp),
+                            modifier = Modifier.fillMaxWidth().height(120.dp),
+                            shape = RoundedCornerShape(8.dp),
                         )
                     }
-                    Spacer(Modifier.height(Dimens.xs))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = pin.title,
                         style = PinBomText.pinTitle,
@@ -1336,14 +1359,14 @@ private fun MessageBubble(
                             .width(3.dp)
                             .height(28.dp)
                             .clip(CircleShape)
-                            .background(if (mine) textColor else colors.primary),
+                            .background(colors.primary),
                     )
                     Spacer(Modifier.width(Dimens.sm))
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = preview.sender_name,
                             style = PinBomText.micro,
-                            color = if (mine) textColor else colors.primary,
+                            color = colors.primary,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1377,17 +1400,14 @@ private fun MessageBubble(
                     horizontalArrangement = Arrangement.spacedBy(Dimens.xs),
                     modifier = Modifier.padding(top = 5.dp),
                 ) {
-                    message.reactions.take(6).forEach { reaction ->
+                    message.reactions.take(4).forEach { reaction ->
                         Surface(shape = CircleShape, color = chipBackground) {
                             Text(
                                 text = "${reaction.emoji} ${reaction.count}",
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 style = PinBomText.micro,
-                                color = when {
-                                    mine -> textColor
-                                    reaction.mine -> colors.primary
-                                    else -> colors.textSecondary
-                                },
+                                color = if (reaction.mine) colors.primary else colors.textSecondary,
+                                maxLines = 1,
                             )
                         }
                     }
@@ -1404,14 +1424,15 @@ private fun MessageBubble(
                 Text(
                     text = chatClockLabel(message.created_at),
                     style = PinBomText.micro,
-                    color = secondaryText,
+                    color = colors.textTertiary,
+                    maxLines = 1,
                 )
                 if (mine) {
                     Spacer(Modifier.width(3.dp))
                     Icon(
                         imageVector = if (message.read_by_peer) PinBomIcons.DoneAll else PinBomIcons.Check,
                         contentDescription = if (message.read_by_peer) stringResource(R.string.chat_read) else stringResource(R.string.chat_sent),
-                        tint = if (message.read_by_peer) textColor else secondaryText,
+                        tint = if (message.read_by_peer) colors.primary else colors.textTertiary,
                         modifier = Modifier.size(13.dp),
                     )
                 }
@@ -1426,7 +1447,7 @@ private fun MessageBubble(
 private fun VoiceMessage(media: ChatMedia, baseUrl: String, accessToken: String?, mine: Boolean) {
     val context = LocalContext.current
     val colors = PinBomTheme.colors
-    val tint = if (mine) MaterialTheme.colorScheme.onPrimary else colors.primary
+    val tint = colors.primary
     val idleTint = tint.copy(alpha = 0.38f)
     val bars = remember(media.url) { chatWaveform(media.url) }
 
@@ -1688,7 +1709,7 @@ private fun ChatComposer(
                         .clip(PinBomShape.pill)
                         .background(colors.surface)
                         .border(1.dp, colors.divider, PinBomShape.pill)
-                        .heightIn(min = 46.dp, max = 150.dp)
+                        .heightIn(min = 40.dp, max = 140.dp)
                         .padding(horizontal = 2.dp),
                     verticalAlignment = Alignment.Bottom,
                 ) {
@@ -1700,7 +1721,7 @@ private fun ChatComposer(
                     Box(
                         Modifier
                             .weight(1f)
-                            .padding(horizontal = 2.dp, vertical = 12.dp)
+                            .padding(horizontal = 2.dp, vertical = 10.dp)
                             /* A hardware keyboard's Enter sends when there is
                              * text, exactly like the round button; Shift+Enter
                              * and an empty field keep the newline. The handler
@@ -1748,7 +1769,7 @@ private fun ChatComposer(
                 Spacer(Modifier.width(Dimens.sm))
 
                 Box(
-                    Modifier.size(46.dp),
+                    Modifier.size(40.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Crossfade(
@@ -1882,7 +1903,7 @@ private fun ComposerIconButton(
     val colors = PinBomTheme.colors
     Box(
         Modifier
-            .size(42.dp)
+            .size(38.dp)
             .clip(CircleShape)
             .pinbomClick(pressedScale = 0.9f, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -1891,7 +1912,7 @@ private fun ComposerIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = colors.textSecondary,
-            modifier = Modifier.size(21.dp),
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -2122,22 +2143,42 @@ internal fun chatWaveform(seed: String, bars: Int = 26): List<Float> {
 }
 
 private val CHAT_INSTANT = Regex(
-    "^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T ](\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:\\.(\\d{1,3}))?)?\\s*(Z|[+-]\\d{2}:?\\d{2})?$",
+    "^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:[T ](\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?:[.,](\\d{1,9}))?)?\\s*(Z|[+-]\\d{2}(?::?\\d{2})?)?$",
     RegexOption.IGNORE_CASE,
 )
 
 /**
- * Parses the API's timestamps strictly: `2026-11-30T10:04:05Z`, the same with
- * `+03:30` or `+0330`, with or without milliseconds, and the legacy bare
- * `2026-11-30 09:05` / `2026-11-30`. A missing offset is read as [zone]
- * (the caller's zone), which is exactly what the old server meant. Anything
- * else is null
- * — no lenient prefix matches that would silently pick the wrong day.
+ * Parses the API's timestamps and returns the real instant.
+ *
+ * Accepted: `2026-11-30T10:04:05Z`, the same with `+03:30`, `+0330` or `+03`,
+ * with 0-9 fractional digits (Go's RFC3339Nano and `Instant.toString()` both
+ * print more than three), and the bare `2026-11-30 09:05:07` / `2026-11-30`.
+ *
+ * A timestamp with no offset is UTC. That is what the server's database writes
+ * and what the rest of the app assumes (see `parseTimestamp`); reading it in the
+ * phone's zone shifted every clock by the zone offset. Anything unparseable by
+ * the strict regex falls back to the app-wide [parseTimestamp] instead of
+ * showing raw text from the string.
  */
-private fun parseChatInstant(value: String, zone: TimeZone): Date? {
-    val match = CHAT_INSTANT.matchEntire(value.trim()) ?: return null
+private fun parseChatInstant(value: String, @Suppress("UNUSED_PARAMETER") zone: TimeZone): Date? {
+    val trimmed = value.trim()
+    if (trimmed.isEmpty()) return null
+    val match = CHAT_INSTANT.matchEntire(trimmed)
+        ?: return parseTimestamp(trimmed)?.let { Date(it) }
     val g = match.groupValues
-    val calendar = GregorianCalendar(zone)
+    val offset = g[8]
+    val parsedZone: TimeZone = when {
+        offset.isBlank() || offset.equals("Z", ignoreCase = true) -> TimeZone.getTimeZone("UTC")
+        else -> {
+            /* A fixed-offset zone is built from the digits themselves: a lookup
+             * by id would silently fall back to GMT. */
+            val digits = offset.drop(1).replace(":", "")
+            val minutes = digits.take(2).toInt() * 60 + digits.drop(2).take(2).ifBlank { "0" }.toInt()
+            val sign = if (offset.startsWith("-")) -1 else 1
+            SimpleTimeZone(sign * minutes * 60_000, "chat-offset")
+        }
+    }
+    val calendar = GregorianCalendar(parsedZone)
     calendar.isLenient = false
     calendar.clear()
     calendar.set(
@@ -2146,29 +2187,14 @@ private fun parseChatInstant(value: String, zone: TimeZone): Date? {
         g[5].ifBlank { "0" }.toInt(),
         g[6].ifBlank { "0" }.toInt(),
     )
-    if (g[7].isNotBlank()) calendar.set(Calendar.MILLISECOND, g[7].padEnd(3, '0').toInt())
-    val offset = g[8]
-    if (offset.isNotBlank()) {
-        /* A fixed-offset zone is constructed from the digits themselves: there
-         * is no "is there a zone with this offset" query on TimeZone, and a
-         * lookup by available id would silently fall back to GMT. */
-        val zone = if (offset.equals("Z", ignoreCase = true)) {
-            TimeZone.getTimeZone("UTC")
-        } else {
-            val digits = offset.drop(1).replace(":", "")
-            val minutes = digits.take(2).toInt() * 60 + digits.drop(2).take(2).toInt()
-            val sign = if (offset.startsWith("-")) -1 else 1
-            SimpleTimeZone(sign * minutes * 60_000, "chat-offset")
-        }
-        calendar.timeZone = zone
-    }
+    if (g[7].isNotBlank()) calendar.set(Calendar.MILLISECOND, g[7].take(3).padEnd(3, '0').toInt())
     return runCatching { calendar.time }.getOrNull()
 }
 
-/** Old servers send a bare "HH:mm"; keep showing that instead of nothing. */
+/** A bare "HH:mm" (very old servers) has no date to convert, so it is shown as sent. */
 private fun legacyClock(value: String): String {
-    val tail = value.trim().substringAfterLast('T').substringAfterLast(' ').trim()
-    return if (tail.length >= 5) tail.take(5) else ""
+    val bare = value.trim()
+    return if (Regex("^\\d{1,2}:\\d{2}$").matches(bare)) bare else ""
 }
 
 private fun formatDuration(durationMs: Int): String {
