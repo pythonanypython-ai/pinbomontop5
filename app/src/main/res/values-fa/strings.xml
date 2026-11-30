@@ -445,4 +445,25 @@
     <string name="chat_deleted_pin">این پین توسط مدیر حذف شده است.</string>
     <string name="chat_no_search_matches">پیامی با این عبارت پیدا نشد.</string>
     <string name="chat_edited">ویرایش‌شده</string>
+
+    <!-- Composer جمع‌وجور -->
+    <string name="chat_composer_span_hint">پیام</string>
+    <string name="chat_emoji_open">ایموجی</string>
+    <string name="chat_emoji_close">بستن ایموجی</string>
+    <string name="chat_emoji_cat_smileys">ایموجی صورت</string>
+    <string name="chat_emoji_cat_gestures">دست‌ها</string>
+    <string name="chat_emoji_cat_hearts">قلب‌ها</string>
+    <string name="chat_emoji_cat_objects">اشیا</string>
+    <string name="chat_record_start">برای ضبط نگه دار</string>
+    <string name="chat_record_stop">ضبط کن</string>
+    <string name="chat_recording_hold">رها کن تا ارسال شود</string>
+    <string name="chat_cancel_recording">لغو ضبط</string>
+    <string name="chat_new_messages">پیام‌های جدید</string>
+    <string name="chat_search_people">افراد</string>
+    <string name="chat_search_failed">جست‌وجو انجام نشد؛ دوباره تلاش کن.</string>
+    <string name="chat_day_today">امروز</string>
+    <string name="chat_copied">کپی شد</string>
+    <string name="chat_attach_pin">ارسال پین</string>
+    <string name="chat_attach_pin_hint">روی یک پین بزن تا به این گفت‌وگو برود.</string>
+    <string name="chat_attach_pin_empty">هنوز پینی برای فرستادن نیست.</string>
 </resources>

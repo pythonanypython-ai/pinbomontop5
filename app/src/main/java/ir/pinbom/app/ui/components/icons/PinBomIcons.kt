@@ -108,4 +108,72 @@ object PinBomIcons {
     val LightMode: ImageVector by lazy { line("PinBom.LightMode", false, "M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0Z", "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4") }
     val Send: ImageVector by lazy { line("PinBom.Send", true, "M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4 17-6.5Z") }
     val Logout: ImageVector by lazy { line("PinBom.Logout", true, "M9.5 4.5H6.5A2 2 0 0 0 4.5 6.5v11a2 2 0 0 0 2 2h3", "M15 8l4 4-4 4M19 12H9.5") }
+
+    /* ── Chat composer ─────────────────────────────────────────────────────
+     * The five glyphs the message row needs. Same 24×24 viewport and 1.9 line
+     * as the rest of the family; the smiley's eyes use the dot trick the
+     * MoreHoriz glyph already uses. */
+    /** Smiling face — opens the emoji panel. */
+    val Emoji: ImageVector by lazy {
+        line(
+            "PinBom.Emoji", false,
+            "M12 3.6a8.4 8.4 0 1 0 0 16.8a8.4 8.4 0 1 0 0-16.8Z",
+            "M8.4 13.8c.9 1.5 2.2 2.2 3.6 2.2s2.7-.7 3.6-2.2",
+            ("M9.2 10.8h.01M14.8 10.8h.01" to 2.4f),
+        )
+    }
+    /** Microphone — press and hold to record a voice message. */
+    val Mic: ImageVector by lazy {
+        line(
+            "PinBom.Mic", false,
+            "M12 4.2a2.9 2.9 0 0 1 2.9 2.9v4.6a2.9 2.9 0 0 1-5.8 0V7.1A2.9 2.9 0 0 1 12 4.2Z",
+            "M6.6 11.2a5.4 5.4 0 0 0 10.8 0",
+            "M12 16.6v3.2M9.4 19.8h5.2",
+        )
+    }
+    /** Stop square — recording is in progress. */
+    val Stop: ImageVector by lazy {
+        solid("PinBom.Stop", false, "M8.2 8h7.6A1.6 1.6 0 0 1 17.4 9.6v4.8A1.6 1.6 0 0 1 15.8 16H8.2a1.6 1.6 0 0 1-1.6-1.6V9.6A1.6 1.6 0 0 1 8.2 8Z")
+    }
+    /** Down arrow — jump back to the newest message. */
+    val ArrowDown: ImageVector by lazy {
+        line("PinBom.ArrowDown", false, "M12 4.5v14.2", "M6.2 13l5.8 5.8 5.8-5.8")
+    }
+    /** Keyboard — leave the emoji panel and type again. */
+    val Keyboard: ImageVector by lazy {
+        line(
+            "PinBom.Keyboard", false,
+            "M4.5 7.5h15A1.5 1.5 0 0 1 21 9v6a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15V9a1.5 1.5 0 0 1 1.5-1.5Z",
+            ("M7 10.5h.01M10 10.5h.01M13 10.5h.01M16 10.5h.01M7.6 13.7h8.8" to 1.9f),
+        )
+    }
+    /* ── Chat message actions ─────────────────────────────────────────────── */
+    /** Curved reply arrow — the swipe gesture and the message menu. */
+    val Reply: ImageVector by lazy {
+        line("PinBom.Reply", true, "M9.5 5.5L4 11l5.5 5.5", "M4 11h8.4a7.1 7.1 0 0 1 7.1 7.1v.4")
+    }
+    /** Two offset rounded sheets — copy the message text. */
+    val ContentCopy: ImageVector by lazy {
+        line(
+            "PinBom.ContentCopy", false,
+            "M9.4 8.6h8.1a1.9 1.9 0 0 1 1.9 1.9v8.1a1.9 1.9 0 0 1-1.9 1.9H9.4a1.9 1.9 0 0 1-1.9-1.9v-8.1a1.9 1.9 0 0 1 1.9-1.9Z",
+            "M4.6 15.4A1.6 1.6 0 0 1 3 13.8V5.6A1.6 1.6 0 0 1 4.6 4h8.2a1.6 1.6 0 0 1 1.6 1.6",
+        )
+    }
+    /** Double tick — the other side has read the message. */
+    val DoneAll: ImageVector by lazy {
+        line("PinBom.DoneAll", false, "M2.6 12.6l3.4 3.4L14 7.4", "M9.4 14.8l1.6 1.6L19.6 7.4")
+    }
+    /** Pause bars — a voice note is playing. */
+    val Pause: ImageVector by lazy {
+        solid("PinBom.Pause", false, "M8.6 5.4h2.1v13.2H8.6Z", "M13.3 5.4h2.1v13.2h-2.1Z")
+    }
+    /** Play triangle — start a voice note. */
+    val Play: ImageVector by lazy {
+        solid("PinBom.Play", false, "M8.4 5.2L19 12 8.4 18.8Z")
+    }
+    /** Circular arrow — retry a failed fetch. */
+    val Refresh: ImageVector by lazy {
+        line("PinBom.Refresh", false, "M19.6 12a7.6 7.6 0 1 1-2.3-5.4", "M19.6 4.4v4.2h-4.2")
+    }
 }

@@ -9,6 +9,8 @@ import ir.pinbom.app.data.chat.ChatMessage
 import ir.pinbom.app.data.chat.ChatMedia
 import ir.pinbom.app.data.chat.ChatPeer
 import ir.pinbom.app.data.chat.ChatRepository
+import ir.pinbom.app.data.PinBomRepository
+import ir.pinbom.app.data.remote.Pin
 import ir.pinbom.app.data.remote.SearchUser
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -112,11 +114,19 @@ class ChatInboxViewModel @Inject constructor(private val repository: ChatReposit
         realtimeSocket = null
     }
 
-    fun search(query: String) = viewModelScope.launch {
-        if (query.isBlank()) { _people.value = emptyList(); return@launch }
-        runCatching { repository.searchPeople(query) }
+    fun search(query: String) = viewModelScope.launch { searchNow(query) }
+
+    /** Runs the people search now and reports whether it succeeded, so the
+     *  screen can show an honest failure instead of "no people found". */
+    suspend fun searchNow(query: String): Boolean {
+        if (query.isBlank()) {
+            _people.value = emptyList()
+            return true
+        }
+        return runCatching { repository.searchPeople(query) }
             .onSuccess { _people.value = it.items }
             .onFailure { _error.value = it.message.orEmpty() }
+            .isSuccess
     }
 
     suspend fun openDirect(userId: Long): String = repository.createDirect(userId)
@@ -137,6 +147,11 @@ class ChatConversationViewModel @Inject constructor(private val repository: Chat
     val loadingOlder = _loadingOlder.asStateFlow()
     private val _error = MutableStateFlow("")
     val error = _error.asStateFlow()
+
+    /** The message a reply is aimed at, kept here rather than in the screen so
+     *  the quote survives rotation and is cleared exactly once the send lands. */
+    private val _replyTo = MutableStateFlow<ChatMessage?>(null)
+    val replyTo = _replyTo.asStateFlow()
 
     private var nextCursor = ""
     private var realtimeJob: Job? = null
@@ -300,24 +315,31 @@ class ChatConversationViewModel @Inject constructor(private val repository: Chat
         _typing.value = false
     }
 
+    /**
+     * Sends [text]. A non-blank [replyTo] wins; otherwise the message picked
+     * through [setReply] is quoted, so a reply written in two passes (or after
+     * a rotation) still carries its quote. The pointer is cleared on success.
+     */
     suspend fun sendText(conversationId: String, text: String, replyTo: String = "", username: String): Boolean {
         val body = text.trim()
         if (body.isEmpty()) return false
         val clientId = java.util.UUID.randomUUID().toString()
+        val quoted = replyTo.ifBlank { _replyTo.value?.id.orEmpty() }
         val optimistic = ChatMessage(
             id = "local:$clientId",
             conversation_id = conversationId,
             sender = ir.pinbom.app.data.chat.ChatPeer(username = username, display_name = username),
             client_message_id = clientId,
             body = body,
-            reply_to = replyTo,
+            reply_to = quoted,
             created_at = java.time.Instant.now().toString(),
         )
         _messages.value = _messages.value + optimistic
         _busy.value = true
         return try {
-            val sent = repository.sendText(conversationId, body, replyTo, clientId)
+            val sent = repository.sendText(conversationId, body, quoted, clientId)
             upsertMessage(sent)
+            _replyTo.value = null
             _error.value = ""
             true
         } catch (error: Throwable) {
@@ -335,6 +357,35 @@ class ChatConversationViewModel @Inject constructor(private val repository: Chat
             val media: ChatMedia = repository.uploadVoice(file, durationMs)
             val sent = repository.sendVoice(conversationId, media)
             upsertMessage(sent)
+            _error.value = ""
+            true
+        } catch (error: Throwable) {
+            _error.value = error.message.orEmpty()
+            false
+        } finally {
+            _busy.value = false
+            discard(file)
+        }
+    }
+
+    /** Points replies at [message], or cancels the quote with null. */
+    fun setReply(message: ChatMessage?) {
+        _replyTo.value = message
+    }
+
+    fun clearReply() {
+        _replyTo.value = null
+    }
+
+    /**
+     * Forwards a pin into this conversation. Returns the message on success so
+     * the screen can close its picker; the optimistic gap is deliberately not
+     * shown — a pin card cannot be rendered before the server resolves it.
+     */
+    suspend fun forwardPin(conversationId: String, pinId: Long): Boolean {
+        _busy.value = true
+        return try {
+            upsertMessage(repository.sendForwardedPin(conversationId, pinId))
             _error.value = ""
             true
         } catch (error: Throwable) {
@@ -375,6 +426,35 @@ class ChatConversationViewModel @Inject constructor(private val repository: Chat
         runCatching { repository.delete(conversationId, messageId) }
             .onSuccess { removeMessage(messageId) }
             .onFailure { _error.value = it.message.orEmpty() }
+    }
+
+    /* No voice file is left behind: the cache copy is removed here, after the
+     * upload, so a killed screen cannot orphan it in the app cache. */
+    private fun discard(file: java.io.File) {
+        runCatching { if (file.exists()) file.delete() }
+    }
+}
+
+/**
+ * The "attach a pin" sheet: the newest pins from the home feed, nothing else.
+ * It is a separate ViewModel so opening the picker never disturbs the
+ * conversation's own state.
+ */
+@HiltViewModel
+class ChatPinPickerViewModel @Inject constructor(private val repo: PinBomRepository) : ViewModel() {
+    private val _pins = MutableStateFlow<List<Pin>>(emptyList())
+    val pins = _pins.asStateFlow()
+    private val _loading = MutableStateFlow(false)
+    val loading = _loading.asStateFlow()
+
+    fun load(force: Boolean = false) {
+        if (_loading.value) return
+        if (_pins.value.isNotEmpty() && !force) return
+        viewModelScope.launch {
+            _loading.value = true
+            runCatching { repo.feed("home") }.onSuccess { _pins.value = it.items }
+            _loading.value = false
+        }
     }
 }
 
