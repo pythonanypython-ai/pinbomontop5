@@ -445,4 +445,25 @@
     <string name="chat_deleted_pin">This pin was removed by an administrator.</string>
     <string name="chat_no_search_matches">No messages match this search.</string>
     <string name="chat_edited">Edited</string>
+
+    <!-- Compact composer -->
+    <string name="chat_composer_span_hint">Message</string>
+    <string name="chat_emoji_open">Emoji</string>
+    <string name="chat_emoji_close">Close emoji</string>
+    <string name="chat_emoji_cat_smileys">Smileys</string>
+    <string name="chat_emoji_cat_gestures">Gestures</string>
+    <string name="chat_emoji_cat_hearts">Hearts</string>
+    <string name="chat_emoji_cat_objects">Objects</string>
+    <string name="chat_record_start">Hold to record</string>
+    <string name="chat_record_stop">Record now</string>
+    <string name="chat_recording_hold">Release to send</string>
+    <string name="chat_cancel_recording">Cancel recording</string>
+    <string name="chat_new_messages">New messages</string>
+    <string name="chat_search_people">People</string>
+    <string name="chat_search_failed">Search failed. Try again.</string>
+    <string name="chat_day_today">Today</string>
+    <string name="chat_copied">Copied</string>
+    <string name="chat_attach_pin">Send a pin</string>
+    <string name="chat_attach_pin_hint">Tap a pin to drop it into this conversation.</string>
+    <string name="chat_attach_pin_empty">No pins to send yet.</string>
 </resources>
