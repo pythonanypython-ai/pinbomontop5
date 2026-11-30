@@ -153,6 +153,7 @@ import java.util.SimpleTimeZone
 import java.util.TimeZone
 import kotlin.math.abs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -723,10 +724,14 @@ fun ChatConversationScreen(
     }
 
     /* Opt-in: the pin sheet's view model is only created once the attach
-     * button is used, so reading a conversation never hits the feed endpoint. */
+     * button is used, so reading a conversation never hits the feed endpoint.
+     * Both sides of the `?:` must be StateFlow, otherwise the common supertype
+     * is Any and collectAsStateWithLifecycle() cannot resolve. */
     val pickerVm: ChatPinPickerViewModel? = if (pinPickerOpen) hiltViewModel() else null
-    val pickerPins by (pickerVm?.pins ?: remember { mutableStateOf(emptyList<Pin>()) }).collectAsStateWithLifecycle()
-    val pickerLoading by (pickerVm?.loading ?: remember { mutableStateOf(false) }).collectAsStateWithLifecycle()
+    val emptyPickerPins = remember { MutableStateFlow(emptyList<Pin>()) }
+    val noPickerLoading = remember { MutableStateFlow(false) }
+    val pickerPins by (pickerVm?.pins ?: emptyPickerPins).collectAsStateWithLifecycle()
+    val pickerLoading by (pickerVm?.loading ?: noPickerLoading).collectAsStateWithLifecycle()
     LaunchedEffect(pinPickerOpen) {
         if (pinPickerOpen) pickerVm?.load()
     }
